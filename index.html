@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Focus Flow - رفيق التركيز</title>
+    <style>
+        /* إعدادات الألوان والتصميم العام */
+        :root {
+            --bg-color: #f0f4f8;
+            --card-bg: #ffffff;
+            --primary: #6c8ebf;
+            --accent: #a3b8d7;
+            --text-main: #334e68;
+            --text-muted: #627d98;
+            --danger: #ef9a9a;
+            --success: #a5d6a7;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 500px;
+            background: var(--card-bg);
+            padding: 2rem;
+            border-radius: 24px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            margin-bottom: 1.5rem;
+            color: var(--primary);
+            letter-spacing: 1px;
+        }
+
+        /* تصميم المؤقت */
+        .timer-display {
+            font-size: 4rem;
+            font-weight: bold;
+            margin: 1.5rem 0;
+            color: var(--text-main);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .timer-controls {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 2rem;
+        }
+
+        button {
+            padding: 10px 25px;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+
+        .btn-start {
+            background-color: var(--primary);
+            color: white;
+        }
+
+        .btn-start:hover {
+            background-color: #5a7aa8;
+        }
+
+        .btn-pause {
+            background-color: var(--accent);
+            color: white;
+        }
+
+        .btn-reset {
+            background-color: transparent;
+            color: var(--text-muted);
+            border: 1px solid var(--accent);
+        }
+
+        /* تصميم قائمة المهام */
+        .todo-section {
+            border-top: 1px solid #eee;
+            padding-top: 1.5rem;
+            text-align: right;
+        }
+
+        .todo-section h2 {
+            font-size: 1.2rem;
+            margin-bottom: 1rem;
+            color: var(--text-muted);
+        }
+
+        .input-group {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 1rem;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 10px 15px;
+            border: 1.5px solid #d9e2ec;
+            border-radius: 10px;
+            outline: none;
+            font-family: inherit;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--primary);
+        }
+
+        .btn-add {
+            background-color: var(--success);
+            color: white;
+            padding: 10px 15px;
+        }
+
+        .todo-list {
+            list-style: none;
+            padding: 0;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .todo-item {
+            background: #f9fbff;
+            padding: 10px 15px;
+            border-radius: 10px;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .btn-delete {
+            background: none;
+            color: var(--danger);
+            padding: 5px;
+            font-size: 0.8rem;
+        }
+
+        .btn-delete:hover {
+            background: #ffebee;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Focus Flow</h1>
+    
+    <!-- قسم المؤقت -->
+    <div class="timer-display" id="timer">25:00</div>
+    <div class="timer-controls">
+        <button class="btn-start" id="startBtn">ابدأ</button>
+        <button class="btn-pause" id="pauseBtn">إيقاف مؤقت</button>
+        <button class="btn-reset" id="resetBtn">إعادة ضبط</button>
+    </div>
+
+    <!-- قسم قائمة المهام -->
+    <div class="todo-section">
+        <h2>قائمة المهام اليومية</h2>
+        <div class="input-group">
+            <input type="text" id="todoInput" placeholder="أضف مهمة جديدة...">
+            <button class="btn-add" id="addBtn">إضافة</button>
+        </div>
+        <ul class="todo-list" id="todoList">
+            <!-- ستظهر المهام هنا -->
+        </ul>
+    </div>
+</div>
+
+<script>
+    // --- منطق المؤقت (Timer Logic) ---
+    let timeLeft = 25 * 60; // 25 دقيقة بالثواني
+    let timerId = null;
+
+    const timerDisplay = document.getElementById('timer');
+    const startBtn = document.getElementById('startBtn');
+    const pauseBtn = document.getElementById('pauseBtn');
+    const resetBtn = document.getElementById('resetBtn');
+
+    function updateDisplay() {
+        const minutes = Math.floor(timeLeft / 60);
+        const seconds = timeLeft % 60;
+        timerDisplay.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+    }
+
+    startBtn.addEventListener('click', () => {
+        if (timerId) return; // إذا كان يعمل بالفعل لا تفعل شيئاً
+        timerId = setInterval(() => {
+            if (timeLeft > 0) {
+                timeLeft--;
+                updateDisplay();
+            } else {
+                clearInterval(timerId);
+                timerId = null;
+                // يمكنك إضافة صوت تنبيه هنا
+                alert("انتهى وقت التركيز! خذ استراحة قصيرة.");
+            }
+        }, 1000);
+    });
+
+    pauseBtn.addEventListener('click', () => {
+        clearInterval(timerId);
+        timerId = null;
+    });
+
+    resetBtn.addEventListener('click', () => {
+        clearInterval(timerId);
+        timerId = null;
+        timeLeft = 25 * 60;
+        updateDisplay();
+    });
+
+    // --- منطق قائمة المهام (To-Do Logic) ---
+    const todoInput = document.getElementById('todoInput');
+    const addBtn = document.getElementById('addBtn');
+    const todoList = document.getElementById('todoList');
+
+    function addTask() {
+        const text = todoInput.value.trim();
+        if (text === "") return;
+
+        const li = document.createElement('li');
+        li.className = 'todo-item';
+        li.innerHTML = `
+            <span>${text}</span>
+            <button class="btn-delete">حذف</button>
+        `;
+
+        // إضافة حدث الحذف للزر الجديد
+        li.querySelector('.btn-delete').addEventListener('click', () => {
+            li.remove();
+        });
+
+        todoList.appendChild(li);
+        todoInput.value = "";
+        todoInput.focus();
+    }
+
+    addBtn.addEventListener('click', addTask);
+
+    // إضافة المهمة عند الضغط على مفتاح Enter
+    todoInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') addTask();
+    });
+</script>
+
+</body>
+</html>
